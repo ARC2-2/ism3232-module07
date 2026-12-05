@@ -56,3 +56,26 @@ def test_reject_changes_nothing_and_cannot_be_approved_later(tmp_path):
     assert database.find_repair(db_file, "R202")["pickup_date"] == "2026-11-29"
     assert database.approve_request(db_file, 1) == "Request 1 is already rejected."
     assert database.waiting_requests(db_file) == []
+
+
+def test_repairs_by_status_counts_repairs(tmp_path):
+    db_file = make_db(tmp_path)
+    report = database.repairs_by_status(db_file)
+    assert report == [
+        {"status": "in repair", "repairs": 2},
+        {"status": "ready", "repairs": 2},
+        {"status": "waiting for parts", "repairs": 2},
+    ]
+
+
+def test_set_part_stock_updates_chosen_part(tmp_path):
+    db_file = make_db(tmp_path)
+    database.set_part_stock(db_file, "Switch LCD screen", 15)
+    assert database.find_part(db_file, "Switch LCD screen")["stock"] == 15
+
+
+def test_set_part_stock_leaves_other_parts_alone(tmp_path):
+    db_file = make_db(tmp_path)
+    database.set_part_stock(db_file, "Switch LCD screen", 15)
+    assert database.find_part(db_file, "PS5 HDMI port")["stock"] == 0
+    assert database.find_part(db_file, "Joy-Con rail kit")["stock"] == 10
